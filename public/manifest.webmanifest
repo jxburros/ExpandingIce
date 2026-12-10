@@ -1,0 +1,10 @@
+{
+  "name": "ExpandingIce",
+  "short_name": "ExpandingIce",
+  "description": "Grow a synopsis into a novel, one expansion at a time.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F4F8FC",
+  "theme_color": "#E8F1F9",
+  "icons": [{ "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
