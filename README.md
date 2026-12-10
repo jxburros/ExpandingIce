@@ -13,6 +13,10 @@ Built from `docs/ExpandingIce-Spec.md` (v0.3). One codebase runs on phone, table
 
 Projects are stored on the device (IndexedDB). **More > Export > Full project archive** is the backup.
 
+## Live site
+
+Every push to `main` builds the app and publishes it to GitHub Pages (`.github/workflows/pages.yml`): https://jxburros.github.io/ExpandingIce/
+
 ## Develop
 
 ```
