@@ -5,7 +5,7 @@ import { baseExtensions, Collab, IceUI, iceKey } from './schema'
 import { Project, openProject, createProject, listProjects, touchProject, exampleProject, kv, wait } from './store'
 import * as ops from './ops'
 import { SyncManager, listCloudProjects } from './sync'
-import { Flake, Loader, Toasts, DialogHost, Menu, cls, toast, ask, useTick, useDoc, useMedia, useVisualViewport, useForce, copyText } from './ui'
+import { Icon, Flake, Loader, Toasts, DialogHost, Menu, cls, toast, ask, useTick, useDoc, useMedia, useVisualViewport, useForce, copyText } from './ui'
 import { FormatButtons, Outline, NotesPanel, CutsPanel, SourcePanel, WritePanel } from './panels'
 import { ProjectsDialog, ExportDialog, SyncDialog, SettingsDialog, Settings, defaultSettings } from './dialogs'
 
@@ -77,12 +77,12 @@ function Workspace({ project, open, settings, setSettings }: { project: Project;
   const expand = (from: number, to: number, kind: 'expand' | 'shorten' = 'expand') => {
     if (!editor || view !== 'write') return
     const id = ops.openDraft(editor, project, from, to, kind)
-    if (!id) { toast('Select some text, or put the cursor in a sentence, then choose Expand.'); return }
+    if (!id) { toast('Choose a sentence to expand.'); return }
     setPanel(null); setDraftId(id)
   }
   const expandCurrent = (kind: 'expand' | 'shorten' = 'expand') => {
     const r = editor && ops.currentRange(editor)
-    if (!r) { toast('Write a sentence first, then put the cursor in it and choose Expand.'); return }
+    if (!r) { toast('Write a sentence first.'); return }
     expand(r.from, r.to, kind)
   }
   h.current = { expand, expandCurrent, flags: () => ({ modDbl: settings.modDbl }) }
@@ -121,11 +121,12 @@ function Workspace({ project, open, settings, setSettings }: { project: Project;
   const more = (close: () => void) => {
     const item = (label: string, run: () => void, on?: boolean) => <button className={cls('btn', on && 'on')} role="menuitem" onClick={() => { close(); run() }}>{label}</button>
     return <>
-      {mobile && item(writing ? 'Read' : 'Back to writing', () => { setDraftId(null); setPanel(null); setView(writing ? 'read' : 'write') })}
-      {mobile && writing && item('Source and history', () => togglePanel('source'))}
-      {mobile && writing && item('Cuts', () => togglePanel('cuts'))}
+      {mobile && item(writing ? 'Read' : 'Write', () => { setDraftId(null); setPanel(null); setView(writing ? 'read' : 'write') })}
+      {(mobile || draftId) && writing && item('Source and history', () => togglePanel('source'))}
+      {(mobile || draftId) && writing && item('Cuts', () => togglePanel('cuts'))}
+      {!mobile && draftId && item('Notes', () => togglePanel('notes'))}
       {item('Depth map', () => setHeat(!heat), heat)}
-      {!mobile && writing && item('Expand mode (click a sentence)', () => setMode(!mode), mode)}
+      {!(mobile || draftId) && writing && item('Click to expand', () => setMode(!mode), mode)}
       {item('Projects', () => setDialog('projects'))}
       {item('Export', () => setDialog('export'))}
       {item('Sync and storage', () => setDialog('sync'))}
@@ -138,36 +139,40 @@ function Workspace({ project, open, settings, setSettings }: { project: Project;
   return (
     <div className={cls('app', mobile && 'mobile', draftId && 'writing', !writing && 'reading', !settings.flakes && 'no-flakes', settings.sans && 'sans')}>
       {shimmer && <style>{`[data-prov="${shimmer}"]{animation:frost .9s ease-out}`}</style>}
-      <Flake size={300} className="deco a" /><Flake size={190} className="deco b" />
+      <div className="winter" aria-hidden="true" />
 
       <header className="topbar">
-        {mobile && writing && <button className="btn" onClick={() => togglePanel('outline')}>Outline</button>}
-        <button className="btn brand" onClick={() => setDialog('projects')} title="Projects"><Flake size={20} /><span>{project.title}</span></button>
+        {mobile && writing && <button className="btn" aria-label="Outline" onClick={() => togglePanel('outline')}><Icon name="outline" /></button>}
+        <button className="btn brand" onClick={() => setDialog('projects')} title="Projects"><Flake size={38} /><span>{project.title}</span><Icon name="down" /></button>
         {!mobile && writing && <>
           <span className="sep" />
-          <button className="btn" onClick={undo} title="Undo (Ctrl/Cmd + Z)">Undo</button>
-          <button className="btn" onClick={redo} title="Redo">Redo</button>
+          <button className="btn" onClick={undo} title="Undo (Ctrl/Cmd + Z)" aria-label="Undo"><Icon name="undo" /></button>
+          <button className="btn" onClick={redo} title="Redo" aria-label="Redo"><Icon name="redo" /></button>
           <span className="sep" />
           <FormatButtons editor={editor} />
           <span className="sep" />
           {expandBtn}
         </>}
         <span className="grow" />
-        {!mobile && <button className={cls('btn status', status.c)} onClick={() => setDialog('sync')} title="Sync and storage"><span><i />{status.t}</span></button>}
+        {!mobile && <button className={cls('btn status', status.c)} onClick={() => setDialog('sync')} title={status.t + ' · Sync and storage'}><span><i />{!status.c ? 'Saved' : status.t}</span></button>}
         {!mobile && <>
-          <button className={cls('btn', !writing && 'on')} onClick={() => { setDraftId(null); setPanel(null); setView(writing ? 'read' : 'write') }}>{writing ? 'Read' : 'Back to writing'}</button>
-          {writing && <>
-            <button className={cls('btn', panel === 'source' && 'on')} onClick={() => togglePanel('source')}>Source</button>
-            <button className={cls('btn', panel === 'notes' && 'on')} onClick={() => togglePanel('notes')}>Notes</button>
-            <button className={cls('btn', panel === 'cuts' && 'on')} onClick={() => togglePanel('cuts')}>Cuts</button>
-          </>}
+          <button className={cls('btn', !writing && 'on')} onClick={() => { setDraftId(null); setPanel(null); setView(writing ? 'read' : 'write') }}><Icon name="read" />{writing ? 'Read' : 'Write'}</button>
         </>}
-        {mobile && !writing && <button className="btn on" onClick={() => setView('write')}>Back to writing</button>}
+        {mobile && !writing && <button className="btn on" onClick={() => setView('write')}>Write</button>}
         <Menu label="More">{more}</Menu>
       </header>
 
       <div className="body">
-        {!mobile && writing && !draftId && <aside className="side" aria-label="Outline"><Outline editor={editor} project={project} heat={heat} setHeat={setHeat} /></aside>}
+        {!mobile && writing && !draftId && <aside className="side" aria-label="Outline">
+          <Outline editor={editor} project={project} heat={heat} setHeat={setHeat} />
+          <nav className="tools" aria-label="Writing tools">
+            {(['notes', 'source', 'cuts'] as const).map(key => (
+              <button key={key} className={cls('btn', panel === key && 'on')} aria-pressed={panel === key}
+                onClick={() => togglePanel(key)}><Icon name={key} />{key === 'source' ? 'Source' : panelTitle[key]}</button>
+            ))}
+          </nav>
+          {settings.tips && !panel && <Tips onDone={() => setSettings({ ...settings, tips: false })} />}
+        </aside>}
         <main className="manuscript" onClick={e => { if (e.target === e.currentTarget && writing) editor.commands.focus('end') }}>
           <div className="page">
             <EditorContent editor={editor} />
@@ -177,7 +182,7 @@ function Workspace({ project, open, settings, setSettings }: { project: Project;
         {draftId && <WritePanel key={draftId} project={project} editor={editor} draftId={draftId} onClose={() => setDraftId(null)} onApplied={id => { setDraftId(null); setShimmer(id) }} />}
         {!draftId && panel && (panel !== 'outline' || mobile) && (
           <aside className="side right" aria-label={panelTitle[panel]}>
-            <div className="panel-head"><h2 className="grow">{panelTitle[panel]}</h2><button className="btn small" onClick={() => setPanel(null)}>Close</button></div>
+            <div className="panel-head"><h2 className="grow">{panelTitle[panel]}</h2><button className="btn small" onClick={() => setPanel(null)} aria-label="Close"><Icon name="close" /></button></div>
             {panel === 'outline' && <Outline editor={editor} project={project} heat={heat} setHeat={setHeat} onPick={() => setPanel(null)} />}
             {panel === 'notes' && <NotesPanel editor={editor} project={project} onShowSource={showSource} onPick={() => mobile && setPanel(null)} />}
             {panel === 'cuts' && <CutsPanel editor={editor} project={project} onPlace={startPlacing} />}
@@ -186,10 +191,11 @@ function Workspace({ project, open, settings, setSettings }: { project: Project;
         )}
       </div>
 
+      {mobile && settings.tips && writing && !draftId && !panel && !dialog && !placing && <Tips onDone={() => setSettings({ ...settings, tips: false })} />}
       {mobile && writing && !draftId && (
         <nav className="bottombar" aria-label="Writing tools">
-          <button className="btn" onMouseDown={hold} onClick={undo}>Undo</button>
-          <Menu label="Format">{() => <div className="toolbar" style={{ flexDirection: 'column', alignItems: 'stretch' }}><FormatButtons editor={editor} /><button className="btn" onClick={redo}>Redo</button></div>}</Menu>
+          <button className="btn" onMouseDown={hold} onClick={undo} aria-label="Undo"><Icon name="undo" /></button>
+          <Menu label="Format">{() => <div className="toolbar" style={{ flexDirection: 'column', alignItems: 'stretch' }}><FormatButtons editor={editor} labels /><button className="btn" onClick={redo}>Redo</button></div>}</Menu>
           <button className="btn" onClick={() => togglePanel('notes')}>Notes</button>
           {expandBtn}
         </nav>
@@ -206,7 +212,6 @@ function Workspace({ project, open, settings, setSettings }: { project: Project;
           <button className="btn" onClick={() => setPlacing(null)}>Cancel</button>
         </div>
       )}
-      {settings.tips && writing && !draftId && !panel && !dialog && <Tips onDone={() => setSettings({ ...settings, tips: false })} />}
       {dialog === 'projects' && <ProjectsDialog current={project} onOpen={id => { setDialog(null); open(id) }} onClose={() => setDialog(null)} />}
       {dialog === 'export' && <ExportDialog project={project} editor={editor} settings={settings} setSettings={setSettings} onClose={() => setDialog(null)} />}
       {dialog === 'sync' && <SyncDialog project={project} sync={sync} restart={() => setSyncRev(x => x + 1)} onOpen={id => { setDialog(null); open(id) }} onClose={() => setDialog(null)} />}
@@ -219,19 +224,14 @@ function Workspace({ project, open, settings, setSettings }: { project: Project;
 function EmptyHint({ editor }: { editor: any }) {
   useTick(editor)
   if (!editor.isEmpty) return null
-  return <div className="empty-hint"><Flake size={34} className="empty-flake" />Start with your synopsis. A sentence for each beat of the story is plenty. You’ll grow each one later.</div>
+  return <div className="empty-hint"><Flake size={34} className="empty-flake" />Start with a sentence…</div>
 }
 
 function Tips({ onDone }: { onDone: () => void }) {
   return (
     <div className="tips" role="note">
-      <b>How ExpandingIce works</b>
-      <ol>
-        <li><b>Write</b> your synopsis, a sentence per story beat.</li>
-        <li><b>Select</b> a sentence (or just put the cursor in it) and choose <b>Expand</b>.</li>
-        <li>Write the fuller version, then <b>Apply expansion</b>. The original stays one step back under <b>Source</b>.</li>
-      </ol>
-      <div style={{ textAlign: 'right' }}><button className="btn fill" onClick={onDone}>Got it</button></div>
+      <span>Pick a sentence, then choose <b>Expand</b>.</span>
+      <button className="btn small" aria-label="Dismiss tip" onClick={onDone}><Icon name="close" /></button>
     </div>
   )
 }

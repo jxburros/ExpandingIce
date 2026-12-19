@@ -66,7 +66,7 @@ export function ProjectsDialog({ current, onOpen, onClose }: { current: Project;
       <div className="row">
         <button className="btn primary" onClick={() => create(false)}>New project</button>
         <ImportButton onDone={(p, merged) => { toast(merged ? 'Merged the archive into the copy on this device.' : 'Project imported.'); onOpen(p.id) }} />
-        <button className="btn" onClick={() => create(true)}>Add the example</button>
+        <button className="btn" onClick={() => create(true)}>Add example</button>
       </div>
     </Modal>
   )
@@ -134,10 +134,10 @@ export function SyncDialog({ project, sync, restart, onOpen, onClose }: { projec
         <div className="row"><input type="url" style={{ flex: 1, width: 'auto', background: 'var(--snow)' }} placeholder="wss://sync.example.com" value={url} onChange={e => setUrl(e.target.value)} aria-label="Sync server address" />
           <button className="btn fill" onClick={() => save({ ...cfg, ws: url.trim() })}>{cfg.ws && cfg.ws === url.trim() ? 'Reconnect' : url.trim() ? 'Connect' : 'Turn off'}</button></div></div>
       <div className="card"><b>Sync by file</b>
-        <div className="small muted" style={{ marginBottom: 8 }}>Export a project archive on one device and import it on another. Importing an archive of a project you already have merges the two, keeping both devices’ writing.</div>
+        <div className="small muted" style={{ marginBottom: 8 }}>Import an archive to merge changes from another device.</div>
         <div className="row"><ImportButton label="Import and merge" onDone={(p, merged) => { toast(merged ? 'Merged.' : 'Project imported.'); onOpen(p.id) }} /></div></div>
       <div className="card"><b>Project code</b>
-        <div className="row"><code className="grow">{project.id}</code><button className="btn small" onClick={() => copyText(project.id)}>Copy</button><button className="btn small fill" onClick={join}>Open a project by code</button></div></div>
+        <div className="row"><code className="grow">{project.id}</code><button className="btn small" onClick={() => copyText(project.id)}>Copy</button><button className="btn small fill" onClick={join}>Open by code</button></div></div>
     </Modal>
   )
 }
@@ -146,10 +146,10 @@ export function SettingsDialog({ settings, setSettings, onClose }: { settings: S
   const c = (k: keyof Settings, label: string) => <label className="check"><input type="checkbox" checked={settings[k]} onChange={e => setSettings({ ...settings, [k]: e.target.checked })} /> {label}</label>
   return (
     <Modal title="Settings" onClose={onClose}>
-      {c('sans', 'Use a sans-serif typeface for the manuscript')}
+      {c('sans', 'Sans-serif manuscript')}
       {c('flakes', 'Decorative snowflakes')}
       {c('modDbl', 'Alt + double-click expands a sentence')}
-      {c('tips', 'Show the getting-started tips')}
+      {c('tips', 'Show writing tip')}
       <p className="small muted" style={{ margin: 0 }}>Motion follows your system’s reduce-motion setting.</p>
     </Modal>
   )
