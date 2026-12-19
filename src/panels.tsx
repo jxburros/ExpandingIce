@@ -5,26 +5,26 @@ import { ySyncPluginKey } from 'y-prosemirror'
 import { baseExtensions, Collab } from './schema'
 import { Project } from './store'
 import * as ops from './ops'
-import { Flake, cls, useTick, useDoc, useForce, toast, ask, confirmBox, copyText } from './ui'
+import { Icon, Flake, cls, useTick, useDoc, useForce, toast, ask, confirmBox, copyText } from './ui'
 
 const hold = (e: React.MouseEvent) => e.preventDefault()     // keep the editor selection when pressing a button
 const when = (ts: number) => new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 const clip = (s: string, n = 180) => (s.length > n ? s.slice(0, n).trimEnd() + '…' : s)
 
-export function FormatButtons({ editor, structure = true }: { editor: any; structure?: boolean }) {
+export function FormatButtons({ editor, structure = true, labels = false }: { editor: any; structure?: boolean; labels?: boolean }) {
   useTick(editor)
   if (!editor) return null
   const b = (label: React.ReactNode, title: string, on: boolean, run: () => void) =>
-    <button className={cls('btn', on && 'on')} title={title} aria-label={title} aria-pressed={on} onMouseDown={hold} onClick={run}>{label}</button>
+    <button className={cls('btn', on && 'on')} title={title} aria-label={title} aria-pressed={on} onMouseDown={hold} onClick={run}>{label}{labels && title}</button>
   return <>
     {b(<b>B</b>, 'Bold', editor.isActive('bold'), () => editor.chain().focus().toggleBold().run())}
     {b(<i style={{ fontFamily: 'var(--serif)' }}>I</i>, 'Italic', editor.isActive('italic'), () => editor.chain().focus().toggleItalic().run())}
-    {b('Heading', 'Heading', editor.isActive('heading'), () => editor.chain().focus().toggleHeading({ level: 2 }).run())}
-    {b('Quote', 'Block quote', editor.isActive('blockquote'), () => editor.chain().focus().toggleBlockquote().run())}
+    {b(<Icon name="heading" />, 'Heading', editor.isActive('heading'), () => editor.chain().focus().toggleHeading({ level: 2 }).run())}
+    {b(<Icon name="quote" />, 'Block quote', editor.isActive('blockquote'), () => editor.chain().focus().toggleBlockquote().run())}
     {structure && <>
       <span className="sep" />
-      {b('Chapter', 'Start a chapter here', false, () => ops.insertBlock(editor, 'chapter'))}
-      {b('Scene break', 'Insert a scene break (or mark the selection as a scene)', false, () => ops.insertBlock(editor, 'sceneBreak'))}
+      {b(<Icon name="chapter" />, 'New chapter', false, () => ops.insertBlock(editor, 'chapter'))}
+      {b(<Icon name="scene" />, 'Scene break', false, () => ops.insertBlock(editor, 'sceneBreak'))}
     </>}
   </>
 }
@@ -55,9 +55,7 @@ export function Outline({ editor, project, heat, setHeat, onPick }: { editor: an
         {onPick ? <span className="grow" /> : <h2 className="grow">Outline</h2>}
         <span className="muted small">{total.toLocaleString()} words</span>
       </div>
-      <label className="check small"><input type="checkbox" checked={heat} onChange={e => setHeat(e.target.checked)} /> Depth map in the manuscript</label>
-      <div className="legend"><span className="dot" /> synopsis <span className="dot d1" /><span className="dot d2" /><span className="dot d3" /><span className="dot d4" /> fully drafted</div>
-      {!chapters.length && <p className="muted">Your chapters and scenes will appear here. Add them whenever they become useful.</p>}
+      {!chapters.length && <p className="muted">No chapters yet.</p>}
       {chapters.map((c, i) => (
         <div className="ol-ch" key={i}>
           {i > 0 && <div className="ol-div" />}
@@ -66,7 +64,7 @@ export function Outline({ editor, project, heat, setHeat, onPick }: { editor: an
               ? <button className="btn small" aria-label={folded[i] ? 'Unfold scenes' : 'Fold scenes'} title={folded[i] ? 'Unfold' : 'Fold'} onClick={() => setFolded({ ...folded, [i]: !folded[i] })}>{folded[i] ? '▸' : '▾'}</button>
               : <span className={cls('dot', depthClass(c.depth))} style={{ margin: '0 9px' }} />}
             <button className="t" onClick={() => go(c.from)}>{c.titlePos == null ? 'Opening' : `${c.number}. ${c.title || 'Chapter ' + c.number}`}</button>
-            <span className="meta">{c.words.toLocaleString()} · {depthLabel(c.depth)}</span>
+            <span className="meta">{heat ? depthLabel(c.depth) : c.words.toLocaleString()}</span>
             {c.titlePos != null && <span className="mv">
               <button className="btn small" aria-label="Move chapter up" title="Move chapter up" disabled={!chapters[i - 1] || chapters[i - 1].titlePos == null} onClick={() => ops.moveChapter(editor, chapters, i, -1)}>↑</button>
               <button className="btn small" aria-label="Move chapter down" title="Move chapter down" disabled={!chapters[i + 1]} onClick={() => ops.moveChapter(editor, chapters, i, 1)}>↓</button>
@@ -86,6 +84,8 @@ export function Outline({ editor, project, heat, setHeat, onPick }: { editor: an
           ))}
         </div>
       ))}
+      <label className="check depth">Depth map<input type="checkbox" checked={heat} onChange={e => setHeat(e.target.checked)} /></label>
+      {heat && <div className="legend">Synopsis {[0,1,2,3,4].map(d => <span key={d} className={cls('dot', depthClass(d))} />)} Draft</div>}
     </div>
   )
 }
@@ -132,7 +132,7 @@ export function NotesPanel({ editor, project, onShowSource, onPick }: { editor: 
         <p className="muted small">A notebook for timelines, character details, worldbuilding and open questions.</p>
         <Notebook project={project} />
       </> : <>
-        {!all.length && <div className="card muted"><Flake className="empty-flake" /> No passage notes yet. Select text in the manuscript and choose <b>Note</b>, or use <b>Add note</b> while expanding.</div>}
+        {!all.length && <div className="card muted"><Flake className="empty-flake" /> Select text and choose <b>Note</b>.</div>}
         {here.map(({ n, r }) => <NoteCard key={n.id} note={n} project={project} editor={editor}><button className="btn small" onClick={() => { ops.jumpTo(editor, r!.from - 1); onPick?.() }}>Go to passage</button></NoteCard>)}
         {!!away.length && <p className="muted small" style={{ margin: '14px 4px 6px' }}>On earlier or unapplied text</p>}
         {away.map(({ n }) => <NoteCard key={n.id} note={n} project={project} editor={editor}>
@@ -165,7 +165,7 @@ export function CutsPanel({ editor, project, onPlace }: { editor: any; project: 
         </select>
       </div>
       <label className="check small"><input type="checkbox" checked={showRestored} onChange={e => setShowRestored(e.target.checked)} /> Show restored cuts</label>
-      {!list.length && <div className="card muted"><Flake className="empty-flake" /> {all.length ? 'No cuts match.' : 'Nothing has been cut. Anything you cut stays here, recoverable, with its notes and history.'}</div>}
+      {!list.length && <div className="card muted"><Flake className="empty-flake" /> {all.length ? 'No cuts match.' : 'Restore cut passages here.'}</div>}
       {list.map(c => (
         <div className="card" key={c.id}>
           <div className="small muted">{c.section || 'Manuscript'} · {when(c.ts)} · {ops.words(c.text)} words {c.restored && <span className="tag">restored</span>}</div>
@@ -189,7 +189,7 @@ export function SourcePanel({ editor, project, pinned, onShorten }: { editor: an
   if (at) last.current = at
   const id = at || last.current
   const ev = id ? project.eventMap().get(id) : null
-  if (!ev) return <div className="card muted"><Flake className="empty-flake" /> Put the cursor in expanded text to see what it grew from, one step at a time, back to the synopsis.</div>
+  if (!ev) return <div className="card muted"><Flake className="empty-flake" /> Select an expanded passage to see its history.</div>
   const r = ops.markRange(editor.state.doc, 'prov', ev.id) || ops.rangeOfEvent(editor.state.doc, project, ev.id)
   const steps = ops.chain(project, ev.id)
   return (
@@ -199,7 +199,7 @@ export function SourcePanel({ editor, project, pinned, onShorten }: { editor: an
         <div className="quote">{r ? clip(editor.state.doc.textBetween(r.from, r.to, '\n\n'), 400) : <i>This text is no longer in the manuscript.</i>}</div>
         {r && <div className="acts">
           <button className="btn small" onClick={() => ops.jumpTo(editor, r.from - 1)}>Go to passage</button>
-          <button className="btn small" onClick={() => onShorten(r.from, r.to)}>Write a shorter version</button>
+          <button className="btn small" onClick={() => onShorten(r.from, r.to)}>Shorten</button>
         </div>}
       </div>
       {steps.map(({ ev: e, level }) => {
@@ -266,13 +266,13 @@ export function WritePanel({ project, editor, draftId, onClose, onApplied }: { p
     <section className="write" aria-label="Write panel">
       <style>{`.manuscript [data-draft="${draftId}"]{background:var(--ice);box-shadow:0 0 0 2px var(--ice)}`}</style>
       <div className="write-head">
-        <h2 className="grow">{shorten ? 'Write a shorter version' : 'Expand'}</h2>
+        <h2 className="grow">{shorten ? 'Shorten' : 'Expand'}</h2>
         <button className="btn" onClick={onClose} title="Close and keep this draft for later">Close</button>
-        <button className="btn primary" disabled={empty || !r} onClick={apply}><Flake size={16} />{shorten ? 'Use shorter version' : 'Apply expansion'}</button>
+        <button className="btn primary" disabled={empty || !r} onClick={apply}><Flake size={16} />Apply</button>
       </div>
       <div className="source">
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <span className="small muted grow">{shorten ? 'The longer version (kept for reference)' : 'Source'}</span>
+          <span className="small muted grow">Source</span>
           <button className="btn small" onClick={noteSource} disabled={!r}>Add note</button>
           <button className={cls('btn small', notebook && 'on')} onClick={() => setNotebook(!notebook)}>Story notes</button>
         </div>
@@ -290,7 +290,7 @@ export function WritePanel({ project, editor, draftId, onClose, onApplied }: { p
       </div>
       <div className="draft-wrap" onClick={e => { if (e.target === e.currentTarget) draft?.commands.focus('end') }}>
         <EditorContent editor={draft} />
-        {empty && <div className="empty-hint" style={{ top: 28 }}>{shorten ? 'Write the shorter version here.' : 'Write the fuller version here. It replaces exactly the source text when you apply it.'}</div>}
+        {empty && <div className="empty-hint" style={{ top: 28 }}>{shorten ? 'Shorten this passage…' : 'Expand this passage…'}</div>}
       </div>
     </section>
   )

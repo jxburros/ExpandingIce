@@ -116,11 +116,32 @@ export function Menu({ label, children, className = '' }: { label: React.ReactNo
   }, [open])
   return (
     <div className="menu-wrap" ref={ref}>
-      <button className={cls('btn', className, open && 'on')} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}>{label}</button>
+      <button className={cls('btn', className, open && 'on')} aria-label={typeof label === 'string' ? label : undefined} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}>{label === 'More' ? <Icon name="more" /> : label}</button>
       {open && <div className="menu" role="menu">{children(() => setOpen(false))}</div>}
     </div>
   )
 }
 export async function copyText(text: string) {
   try { await navigator.clipboard.writeText(text); toast('Copied.') } catch { toast('Copying isn’t available here.') }
+}
+
+const paths = {
+  undo: 'M9 5 3 11l6 6M4 11h10a6 6 0 0 1 6 6v2',
+  redo: 'm15 5 6 6-6 6m5-6H10a6 6 0 0 0-6 6v2',
+  heading: 'M5 5v14M19 5v14M5 12h14',
+  quote: 'M4 13h6V6H4v7q0 4-2 5m12-5h6V6h-6v7q0 4-2 5',
+  chapter: 'M6 20a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h8v6M4 18q0-2 2-2h5M17 13v8m-4-4h8',
+  scene: 'M3 12h4m10 0h4M12 8l3 4-3 4-3-4z',
+  read: 'M12 7Q8 4 2 5v14q6-1 10 2 4-3 10-2V5q-6-1-10 2v14',
+  notes: 'M5 3h14q2 0 2 2v9l-7 7H5q-2 0-2-2V5q0-2 2-2M14 21v-5q0-2 2-2h5M8 8h8M8 12h3',
+  source: 'M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v6l3 2',
+  cuts: 'M9 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M8 8l13 12M8 16 21 4',
+  down: 'm7 10 5 5 5-5',
+  more: 'M5 12h.1M12 12h.1M19 12h.1',
+  outline: 'M3 6h1m4 0h13M3 12h1m4 0h13M3 18h1m4 0h13',
+  close: 'M6 6l12 12M18 6 6 18',
+}
+export function Icon({ name }: { name: keyof typeof paths }) {
+  return <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"
+    strokeWidth={name === 'more' ? 3.6 : 2} strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]} /></svg>
 }
